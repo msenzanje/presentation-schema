@@ -1,50 +1,37 @@
-Implement mock authentication (login and sign-up) for demo purposes. No real
-backend calls should be made; all logic runs client-side.
+Implement trading (placing orders) for the mock user.
 
-## Login
-- Create a mock auth service that checks credentials against a hardcoded preset
-  account:
-    - Email: demo@example.com
-    - Password: Demo@1234
-  (Keep these in one config/constants file so they're easy to change.)
-- On valid credentials: store a mock session (e.g. a fake token and user object
-  in localStorage or app state) and navigate to the landing page.
-- On invalid credentials: stay on the login page and show a clear inline error
-  message, e.g. "Incorrect email or password. Please try again." Do not reveal
-  which field was wrong. Clear the error when the user edits either field.
-- Simulate network latency (~600-800ms) with a loading state on the submit
-  button so the demo feels realistic. Disable the button while loading to
-  prevent double submits.
+Context
+Trades are simulated for now, but the logic should be written as though the
+trading API key were configured and the API were being called. Auth is being
+built in a separate branch, so leave it out and use the existing mock user.
 
-## Sign-up
-- Validate all fields before submitting (required fields, valid email format,
-  password strength/minimum length, password and confirm-password match, and
-  any other fields in the form). Show field-level error messages next to each
-  invalid input.
-- Once every field passes validation, "create" the account via the mock service
-  (no real call), start a mock session exactly as in a successful login, and
-  navigate to the same landing page.
-- Optionally reject a sign-up using the preset demo email with the message
-  "An account with this email already exists."
+Step 1: Audit before coding
+Compare the existing trade-related code (endpoints, models, DB schema, frontend
+order form) against the API contract at [path/to/contract]. Summarize what's
+implemented, what's missing, and what conflicts with the contract. Then proceed,
+reusing existing endpoints and adding new ones only where needed. If the contract
+and the code disagree, follow the contract and tell me where they differed.
 
-## Shared behavior
-- Both flows must use the same mock auth service and produce the same session
-  shape, so the landing page behaves identically regardless of how the user
-  arrived.
-- Protect the landing page: if there is no mock session, redirect to login.
-- Add a logout action that clears the mock session.
-- Keep the mock layer isolated behind a simple interface (e.g. login(),
-  signUp(), logout()) so it can be swapped for real API calls later without
-  touching the UI components.
-- Include a short comment at the top of the mock service stating it is for
-  demonstration only and must not be used in production.
+Requirements
+- The mock user starts with $10,000 cash and no positions. Seeding must not
+  reset an existing balance or positions on app restart.
+- Pressing "Place Order" executes the trade, and cash, positions, and order
+  history persist in the database across page reloads and server restarts.
+- Buys are rejected if cash is insufficient. Sells are rejected if the user
+  doesn't hold enough shares (no short selling or margin).
+- Each order updates cash, positions, and history atomically.
+- Rejected orders change no balances or positions and show a clear error in the UI.
+- Repeated clicks must not create duplicate orders.
+- Use exact decimal arithmetic or integer cents for money, not floats.
 
-## Acceptance criteria
-1. Logging in with the preset credentials lands on the landing page.
-2. Logging in with any other credentials shows the "incorrect credentials"
-   message and does not navigate.
-3. Completing the sign-up form with valid data navigates to the landing page.
-4. Sign-up with invalid or missing data shows field-level errors and does not
-   navigate.
-5. Refreshing the landing page keeps the user signed in; logging out returns
-   them to the login page.
+External API
+Make no real network calls. Put the trading API behind a single client interface
+with a mock implementation that returns responses (success and error) shaped
+like the real API's, so the real client can be swapped in later without changing
+the trade logic. Use [fixed prices / existing quote data] for fill prices.
+
+Done when
+- Tests cover buy, sell, insufficient funds, overselling, and persistence, and
+  they pass without an API key or network access.
+- You report what you changed, any assumptions made, and what remains before
+  real API calls can be enabled.
